@@ -12,6 +12,7 @@ dependencies = [
     "mcp>=1.9,<2",
     "PyAutoGUI>=0.9.54,<1",
     "Pillow>=9.0",
+    "pywinauto>=0.6.8,<1",
 ]
 
 [project.scripts]

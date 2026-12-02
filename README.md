@@ -1,9 +1,23 @@
 # Controle do computador via MCP
 
+Para instruções completas de uso destinadas a agentes de IA, consulte
+[COMPUTER_CONTROL_PARA_IA.md](./COMPUTER_CONTROL_PARA_IA.md).
+
 Servidor MCP local em Python que permite a uma IA observar e controlar a tela
 visível usando PyAutoGUI. As ferramentas disponíveis são: capturar a tela,
 consultar resolução, mover o cursor, clicar, digitar texto ASCII, pressionar
-teclas de navegação e rolar a janela em foco.
+teclas de navegação, rolar a janela em foco, listar janelas abertas e ativar
+uma janela existente.
+
+## Acessar uma janela aberta
+
+Use `list_open_windows` para obter o título e o `handle` de cada janela aberta.
+Em seguida, passe o `handle` desejado para `focus_window`; uma janela
+minimizada será restaurada e trazida para frente. Depois disso, as ferramentas
+de captura e interação atuam na janela em foco.
+
+Essas ferramentas só ativam janelas que já estão abertas: elas não iniciam
+aplicativos que foram fechados.
 
 ## Requisitos
 

@@ -8,6 +8,7 @@ from typing import Literal
 import pyautogui
 from mcp.server.fastmcp import FastMCP, Image
 from mcp.types import ToolAnnotations
+from pywinauto import Desktop
 
 mcp = FastMCP("computer-control")
 
@@ -55,6 +56,53 @@ def take_screenshot() -> Image:
     buffer = BytesIO()
     screenshot.save(buffer, format="PNG")
     return Image(data=buffer.getvalue(), format="png")
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+def list_open_windows() -> list[dict[str, str | int | bool]]:
+    """Lista janelas abertas com título, handle, processo e estado minimizado."""
+    windows = Desktop(backend="win32").windows(visible_only=True)
+    result = []
+    for window in windows:
+        title = window.window_text().strip()
+        if title:
+            result.append(
+                {
+                    "title": title,
+                    "handle": window.handle,
+                    "process_id": window.process_id(),
+                    "is_minimized": window.is_minimized(),
+                }
+            )
+    return result
+
+
+@mcp.tool(
+    annotations=ToolAnnotations(
+        readOnlyHint=False,
+        destructiveHint=False,
+        idempotentHint=False,
+        openWorldHint=True,
+    )
+)
+def focus_window(handle: int) -> str:
+    """Restaura e traz para frente uma janela listada por list_open_windows."""
+    if handle <= 0:
+        raise ValueError("handle deve ser um identificador positivo.")
+
+    windows = Desktop(backend="win32").windows(visible_only=True)
+    for window in windows:
+        if window.handle == handle:
+            title = window.window_text().strip()
+            if window.is_minimized():
+                window.restore()
+            window.set_focus()
+            return f"Janela ativada: {title}."
+
+    raise ValueError(
+        "Janela não encontrada entre as janelas abertas. "
+        "Atualize a lista com list_open_windows."
+    )
 
 
 @mcp.tool(

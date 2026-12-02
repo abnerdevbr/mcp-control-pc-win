@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from PIL import Image as PILImage
 
@@ -43,6 +43,54 @@ class ComputerToolTests(unittest.TestCase):
 
         self.assertIsInstance(image, server.Image)
         self.assertTrue(image.data.startswith(b"\x89PNG\r\n\x1a\n"))
+
+    @patch.object(server, "Desktop")
+    def test_list_open_windows_returns_visible_window_details(self, desktop):
+        window = Mock()
+        window.window_text.return_value = "Editor"
+        window.handle = 123
+        window.process_id.return_value = 456
+        window.is_minimized.return_value = False
+        empty_window = Mock()
+        empty_window.window_text.return_value = " "
+        desktop.return_value.windows.return_value = [window, empty_window]
+
+        result = server.list_open_windows()
+
+        self.assertEqual(
+            result,
+            [
+                {
+                    "title": "Editor",
+                    "handle": 123,
+                    "process_id": 456,
+                    "is_minimized": False,
+                }
+            ],
+        )
+        desktop.assert_called_once_with(backend="win32")
+        desktop.return_value.windows.assert_called_once_with(visible_only=True)
+
+    @patch.object(server, "Desktop")
+    def test_focus_window_restores_and_focuses_matching_window(self, desktop):
+        window = Mock()
+        window.handle = 123
+        window.window_text.return_value = "Editor"
+        window.is_minimized.return_value = True
+        desktop.return_value.windows.return_value = [window]
+
+        result = server.focus_window(123)
+
+        self.assertEqual(result, "Janela ativada: Editor.")
+        window.restore.assert_called_once_with()
+        window.set_focus.assert_called_once_with()
+
+    @patch.object(server, "Desktop")
+    def test_focus_window_rejects_unknown_handle(self, desktop):
+        desktop.return_value.windows.return_value = []
+
+        with self.assertRaises(ValueError):
+            server.focus_window(123)
 
     @patch.object(server.pyautogui, "press")
     def test_press_key_rejects_unlisted_key(self, press):
