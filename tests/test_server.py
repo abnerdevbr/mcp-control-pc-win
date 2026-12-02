@@ -1,4 +1,6 @@
 import unittest
+from pathlib import Path
+import tempfile
 from unittest.mock import Mock, patch
 
 from PIL import Image as PILImage
@@ -98,6 +100,46 @@ class ComputerToolTests(unittest.TestCase):
             server.press_key("f12")
 
         press.assert_not_called()
+
+    def test_read_document_reads_utf8_text(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "example.txt"
+            path.write_text("Conteudo de exemplo", encoding="utf-8")
+
+            result = server.read_document(str(path))
+
+            self.assertEqual(result["text"], "Conteudo de exemplo")
+            self.assertFalse(result["truncated"])
+            self.assertEqual(result["extension"], ".txt")
+
+    def test_read_document_reads_xml_text(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "example.xml"
+            path.write_text(
+                "<root><item>primeiro</item><item>segundo</item></root>",
+                encoding="utf-8",
+            )
+
+            result = server.read_document(str(path))
+
+            self.assertIn("primeiro", result["text"])
+            self.assertIn("segundo", result["text"])
+
+    def test_list_document_files_filters_supported_extensions(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            (folder / "dados.xlsx").write_bytes(b"x")
+            (folder / "anotacoes.txt").write_text("teste", encoding="utf-8")
+            (folder / "imagem.png").write_bytes(b"x")
+
+            result = server.list_document_files(directory)
+
+            names = {item["name"] for item in result}
+            self.assertEqual(names, {"dados.xlsx", "anotacoes.txt"})
+
+    def test_read_document_rejects_missing_file(self):
+        with self.assertRaises(FileNotFoundError):
+            server.read_document(r"C:\caminho\inexistente\arquivo.txt")
 
 
 if __name__ == "__main__":

@@ -363,6 +363,99 @@ Erros comuns:
 - Duração de movimento maior que `2.0` segundos.
 - Intervalo de digitação maior que `0.2` segundos.
 
+## Ferramentas para ler documentos
+
+O servidor oferece leitura local somente leitura para os formatos abaixo.
+
+### `list_document_files`
+
+Lista documentos suportados em uma pasta.
+
+Parametros:
+
+```json
+{
+  "directory": ".",
+  "recursive": false
+}
+```
+
+- `directory`: pasta local, relativa ou absoluta.
+- `recursive`: inclui subpastas quando verdadeiro.
+
+Retorno:
+
+- `path`: caminho completo do arquivo.
+- `name`: nome do arquivo.
+- `extension`: extensão normalizada.
+- `size_bytes`: tamanho em bytes.
+
+### `read_document`
+
+Le o conteúdo textual de um documento local.
+
+Parametros:
+
+```json
+{
+  "path": "C:\\Users\\Usuario\\Documents\\relatorio.pdf",
+  "sheet": null,
+  "page_start": 1,
+  "page_end": null
+}
+```
+
+- `path`: caminho relativo ou absoluto do documento.
+- `sheet`: nome da aba para arquivos Excel; omitido le todas as abas.
+- `page_start`: primeira página PDF; começa em `1`.
+- `page_end`: última página PDF; omitido le até a última página.
+
+Retorno:
+
+- `path`, `name`, `extension` e `size_bytes`.
+- `text`: texto extraído.
+- `truncated`: indica se o texto ultrapassou o limite.
+- PDF: `pages` e `selected_pages`.
+- Excel: `sheet_names`.
+
+Formatos suportados:
+
+| Categoria | Extensões |
+|---|---|
+| Texto | `.txt`, `.csv`, `.tsv`, `.md`, `.markdown`, `.json` |
+| Estruturado | `.xml`, `.html`, `.htm` |
+| PDF | `.pdf` |
+| Word | `.docx`; `.doc` usa LibreOffice |
+| Excel | `.xlsx`, `.xls` |
+| Office aberto | `.rtf`, `.ods`, `.odt`; usam LibreOffice |
+
+Observações:
+
+- O limite de arquivo é `100 MB`.
+- O texto retornado é limitado a `250.000` caracteres.
+- PDF pode ser lido por intervalo de páginas.
+- Excel pode ser filtrado pelo nome exato da aba.
+- `.xlsx` usa `openpyxl`.
+- `.xls` usa `xlrd`.
+- `.docx` preserva parágrafos e linhas de tabelas.
+- `.doc`, `.rtf`, `.ods` e `.odt` usam LibreOffice em modo headless quando
+  `soffice` está disponível no computador.
+- Documentos protegidos por senha ou com texto apenas como imagem podem não
+  produzir conteúdo extraível.
+- XML retorna tags e textos principais; não preserva todo o layout original.
+
+Fluxo recomendado para documentos:
+
+```text
+1. list_document_files(directory="C:\\caminho", recursive=false)
+2. Escolher o campo path do resultado
+3. read_document(path=path)
+4. Para PDF: informar page_start e page_end
+5. Para Excel: informar sheet com o nome exato da aba
+```
+
+Anotação: operações somente leitura.
+
 ## Segurança
 
 - O PyAutoGUI possui fail-safe ativado.
